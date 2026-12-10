@@ -40,3 +40,30 @@ class ExtractionTests(unittest.TestCase):
         invoice = parse_text("Invoice Date: 2026-02-30\nSubtotal: 1,23.00\nCurrency: GBP")
         for issue in ("invalid_issue_date", "invalid_subtotal", "invalid_currency"):
             self.assertIn(issue, invoice.issues)
+
+
+
+class AlignedInvoiceTests(unittest.TestCase):
+    def test_column_headers_do_not_count_as_invoice_totals(self):
+        invoice = parse_text(
+            "Example Studio    Invoice Number: DEMO-1\n"
+            "Example Street    Invoice Date: 26/10/2026\n"
+            "Item    Description    Qty    VAT    Unit Price    Total\n"
+            "Subtotal:    2799.00 EUR\n"
+            "VAT (20%):    559.80 EUR\n"
+            "Total Amount:    3358.80 EUR\n"
+        )
+        self.assertEqual(str(invoice.issue_date), "2026-10-26")
+        self.assertEqual(invoice.currency, "EUR")
+        self.assertEqual(str(invoice.tax), "559.80")
+        self.assertEqual(invoice.issues, ())
+
+    def test_ambiguous_date_and_conflicting_currency_require_review(self):
+        invoice = parse_text(
+            "Invoice Number    DEMO-2\n"
+            "Invoice Date    01/02/2026\n"
+            "Subtotal    100.00 EUR\n"
+            "VAT, 20%    20.00 EUR\n"
+            "Total Due    120.00 USD\n"
+        )
+        self.assertEqual(invoice.issues, ("invalid_issue_date", "duplicate_currency"))
