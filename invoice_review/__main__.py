@@ -3,7 +3,7 @@ import json
 import sqlite3
 from pathlib import Path
 
-from . import store
+from . import store, web
 from .extraction import MAX_PDF_BYTES, ExtractionUnavailable, extract_pdf
 
 
@@ -70,6 +70,9 @@ def main() -> None:
     commands.add_parser("queue", help="List invoices pending manual review")
     review = commands.add_parser("review", help="Review pending invoices interactively")
     review.add_argument("--reviewer", required=True)
+    browser = commands.add_parser("web", help="Open a local browser review queue")
+    browser.add_argument("--reviewer", required=True)
+    browser.add_argument("--port", type=int, metavar="PORT", default=8765)
     decide = commands.add_parser("decide", help="Record a decision on a pending invoice")
     decide.add_argument("invoice_id", type=int)
     decide.add_argument("decision", choices=("approved", "rejected"))
@@ -80,6 +83,9 @@ def main() -> None:
     args = parser.parse_args()
 
     try:
+        if args.command == "web":
+            web.serve(args.db, args.reviewer, args.port)
+            return
         with store.database(args.db) as connection:
             if args.command == "submit":
                 with args.pdf.open("rb") as pdf:

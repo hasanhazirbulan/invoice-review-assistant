@@ -61,6 +61,23 @@ and timestamp. The `queue` and `decide` commands also support scripted use.
 A synthetic smoke check verified approval, rejection, blank-reason validation,
 queue refresh, and persisted decision history.
 
+### Browser review
+
+Start the local web interface against the same database used for submissions:
+
+```sh
+.venv/bin/python -m invoice_review --db demo.sqlite3 web --reviewer demo
+```
+
+Open [the review queue](http://127.0.0.1:8765). Each pending invoice shows
+its extracted fields and validation issues. Enter a reason and select
+**Approve** or **Reject**. The page confirms the decision and refreshes the queue.
+The decision appears in the same history as terminal decisions. The server
+listens on this computer only. Use Ctrl+C to stop it.
+
+A local HTTP check with synthetic PDFs verified pending-only display, approval,
+rejection, required reasons, and persisted decision history.
+
 ## Scope and verification
 
 The MVP supports three known, text-based layouts. An unreadable PDF enters the
