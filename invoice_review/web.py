@@ -12,41 +12,122 @@ from .extraction import MAX_PDF_BYTES, ExtractionUnavailable, extract_pdf
 MAX_UPLOAD_BYTES = MAX_PDF_BYTES + 16 * 1024
 
 STYLE = """
+:root {
+  color-scheme: light;
+  --ink: #1a2436;
+  --muted: #52637b;
+  --line: #dce4ed;
+  --paper: #ffffff;
+  --surface: #f4f7fa;
+  --nav: #14243b;
+  --accent: #175e54;
+}
 * { box-sizing: border-box }
-body { margin: 0; background: #f0f4f8; color: #172b41;
-       font: 1rem/1.55 system-ui, sans-serif }
-main { max-width: 56rem; margin: 3rem auto; padding: 0 1.25rem }
-h1 { font-size: clamp(1.75rem, 5vw, 2.75rem); margin: 0; letter-spacing: -.035em }
-h2, p { margin: 0 0 .5rem; overflow-wrap: anywhere }
-header { border-bottom: 2px solid #bacbdb; margin-bottom: 1.5rem; padding-bottom: 1rem }
-header p { color: #42586f }
-article, .notice { background: white; border: 1px solid #bacbdb; border-radius: .75rem;
-                    padding: 1.25rem; margin: 1rem 0 }
-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-     gap: .75rem; margin: 1rem 0 }
-dt { color: #42586f; font-size: .875rem }
-dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
-
-.validated, .history { margin-top: 2.5rem }
-.validated h3, .history h3 { margin: 0; overflow-wrap: anywhere }
+body {
+  margin: 0;
+  color: var(--ink);
+  background: var(--surface);
+  font: 1rem/1.5 system-ui, -apple-system, sans-serif;
+}
+a { color: inherit }
+h1, h2, h3, p { margin: 0; overflow-wrap: anywhere }
+h1 { font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.08; letter-spacing: -.055em }
+h2 { font-size: 1.25rem; letter-spacing: -.025em }
+h3 { font-size: 1rem }
+.shell { min-height: 100vh; display: grid; grid-template-columns: 15rem minmax(0, 1fr) }
+.sidebar {
+  position: sticky; top: 0; align-self: start; height: 100vh;
+  display: flex; flex-direction: column; gap: 2.5rem; padding: 1.75rem 1rem;
+  color: #eff6fd; background: var(--nav);
+}
+.brand { display: flex; align-items: center; gap: .75rem; padding: .25rem .45rem; font-weight: 750 }
+.brand-icon {
+  display: grid; place-items: center; flex: 0 0 2.25rem; width: 2.25rem;
+  height: 2.25rem; border-radius: .65rem; background: #a9ead8; color: #144638;
+}
+.sidebar nav { display: grid; gap: .35rem }
+.sidebar nav a { padding: .62rem .75rem; border-radius: .55rem; text-decoration: none; color: #d8e6f5 }
+.sidebar nav a:hover, .sidebar nav a:focus-visible { background: #263c58; color: white }
+.reviewer { margin-top: auto; border-top: 1px solid #465873; padding: 1rem .45rem 0; color: #c3d5e9 }
+.reviewer strong { display: block; color: #fff }
+main { width: 100%; max-width: 90rem; margin: 0 auto; padding: clamp(1rem, 4vw, 3.25rem) }
+.hero { margin: .25rem 0 1.5rem }
+.hero p { color: var(--muted); margin-top: .4rem }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; margin-bottom: 1.25rem }
+.stats a {
+  position: relative; display: grid; gap: .18rem; padding: .95rem 1rem;
+  border: 1px solid var(--line); border-radius: .8rem; background: var(--paper);
+  text-decoration: none; color: var(--muted); font-size: .875rem; font-weight: 650;
+}
+.stats a:hover { border-color: #7c91a9 }
+.stats strong { font-size: 1.8rem; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums }
+.stats .pending-stat strong { color: #885113 }
+.stats .validated-stat strong { color: var(--accent) }
+.dashboard { display: grid; grid-template-columns: minmax(0, 2fr) minmax(15rem, 1fr); gap: 1rem; align-items: start }
+.upload, article, .notice {
+  border: 1px solid var(--line); border-radius: .9rem; background: var(--paper);
+  padding: 1rem; box-shadow: 0 1px 2px #172b4110;
+}
+article, .notice { margin: .7rem 0 }
+.notice { color: var(--muted) }
+.feedback { border-color: #a7d3c7; background: #e6f5ef; color: #174e40; margin: 0 0 1rem }
+.feedback.error { border-color: #edbfbd; background: #fdf0ef; color: #822b30 }
+.group + .group { margin-top: 1.65rem }
+section[id] { scroll-margin-top: 1rem }
+.card-meta { color: var(--muted); font-size: .875rem }
+dl {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: .65rem; margin: .9rem 0;
+}
+dl div { background: var(--surface); border-radius: .45rem; padding: .46rem .6rem }
+dt { color: var(--muted); font-size: .875rem }
+dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
 .history p { white-space: pre-wrap }
-.badge { display: inline-block; padding: .15rem .5rem; border-radius: .35rem;
-         background: #dcefe6; color: #135544; font-weight: 650 }
+.badge {
+  display: inline-block; margin-bottom: .35rem; padding: .15rem .55rem;
+  border-radius: 2rem; background: #dcefe6; color: #135544; font-size: .875rem; font-weight: 700;
+}
 .badge.rejected { background: #f8e3e3; color: #8c2022 }
-.issues { background: #fff3d9; border-radius: .35rem; padding: .6rem .75rem }
-ul { margin: .25rem 0; padding-left: 1.25rem; overflow-wrap: anywhere }
-label { display: block; font-weight: 650; margin-top: 1rem }
-textarea { display: block; width: 100%; padding: .65rem; font: inherit;
-           border: 1px solid #637b93; border-radius: .35rem; resize: vertical }
-.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: .85rem }
-button { font: inherit; font-weight: 650; padding: .5rem 1rem;
-         border: 1px solid #9b292b; border-radius: .35rem;
-         color: #8c2022; background: white; cursor: pointer }
-.upload input[type="file"] { display: block; max-width: 100%; font: inherit }
-.upload label { margin-top: 0 }
-.upload button { margin-top: .85rem; background: #174872; border-color: #174872; color: white }
-button[value="approved"] { background: #135544; border-color: #135544; color: white }
-:focus-visible { outline: 3px solid #145eab; outline-offset: 3px }
+.issues { background: #fff3d9; color: #68420d; border-radius: .5rem; padding: .55rem .75rem }
+ul { margin: .15rem 0; padding-left: 1.1rem; overflow-wrap: anywhere }
+label { display: block; font-weight: 650; margin: .8rem 0 .28rem }
+textarea {
+  display: block; width: 100%; padding: .65rem; font: inherit; color: inherit;
+  background: #fbfcfd; border: 1px solid #9aacbf; border-radius: .5rem; resize: vertical;
+}
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .7rem }
+button, ::file-selector-button { font: inherit; font-weight: 700; border-radius: .5rem; cursor: pointer }
+button { padding: .5rem .85rem; border: 1px solid #d59498; color: #8c2022; background: white }
+button:hover { background: #fdf0ef }
+button[value="approved"], .upload button { background: var(--accent); border-color: var(--accent); color: white }
+button[value="approved"]:hover, .upload button:hover { background: #10493f }
+.upload { grid-column: 2; grid-row: 1; position: sticky; top: 1rem }
+.records { grid-column: 1; grid-row: 1; min-width: 0 }
+.upload input { display: block; width: 100%; font: inherit; font-size: .875rem; color: var(--muted) }
+::file-selector-button {
+  margin-right: .5rem; padding: .42rem .5rem; color: var(--ink);
+  background: #edf2f7; border: 1px solid var(--line);
+}
+.upload button { margin-top: 1rem; width: 100% }
+:focus-visible { outline: 3px solid #257dcc; outline-offset: 3px }
+@media (max-width: 70rem) {
+  .dashboard { grid-template-columns: minmax(0, 1fr) }
+  .upload, .records { position: static; grid-column: auto; grid-row: auto }
+  .upload button { width: auto }
+}
+@media (max-width: 50rem) {
+  .shell { display: block }
+  .sidebar { position: static; height: auto; gap: .5rem; padding: .75rem 1rem }
+  .sidebar nav { display: flex; flex-wrap: wrap; gap: 0 }
+  .sidebar nav a { padding: .35rem .5rem; font-size: .875rem }
+  .reviewer { padding: .45rem .45rem 0; font-size: .875rem }
+  .reviewer strong { display: inline }
+}
+@media (max-width: 25rem) {
+  .stats { gap: .4rem }
+  .stats a { padding: .6rem .45rem }
+  .stats strong { font-size: 1.5rem }
+}
 """
 
 
@@ -100,8 +181,8 @@ def invoice_card(invoice, token):
     issues = "".join(f"<li>{escape(issue)}</li>" for issue in fields["issues"])
     return f"""
     <article aria-labelledby="invoice-{queue_id}">
-      <h2 id="invoice-{queue_id}">{escape(invoice['filename'])}</h2>
-      <p>Queue ID {queue_id}</p>
+      <h3 id="invoice-{queue_id}">{escape(invoice['filename'])}</h3>
+      <p class="card-meta">Queue ID {queue_id}</p>
       <dl>{invoice_facts(fields)}</dl>
       <div class="issues"><strong>Validation issues</strong><ul>{issues}</ul></div>
       <form method="post" action="/decide">
@@ -167,7 +248,11 @@ def serve(db, reviewer, port):
             cards = "".join(invoice_card(invoice, token) for invoice in invoices)
             validated_cards = "".join(validated_card(invoice) for invoice in validated)
             decisions = "".join(decision_card(review) for review in reviews)
-            feedback = f'<p class="notice" role="status">{escape(notice)}</p>' if notice else ""
+            alert_class = " error" if status >= 400 else ""
+            feedback = (
+                f'<p class="notice feedback{alert_class}" role="status">{escape(notice)}</p>'
+                if notice else ""
+            )
             content = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -177,30 +262,55 @@ def serve(db, reviewer, port):
   <style>{STYLE}</style>
 </head>
 <body>
-  <main>
-    <header><h1>Invoice review queue</h1>
-      <p>{len(invoices)} pending · Reviewer {escape(reviewer)}</p>
-    </header>
-    {feedback}
-    <section class="notice upload" aria-labelledby="upload-title">
-      <h2 id="upload-title">Upload invoice</h2>
-      <form method="post" action="/upload" enctype="multipart/form-data">
-        <input type="hidden" name="token" value="{token}">
-        <label for="pdf">PDF invoice (up to 8 MiB)</label>
-        <input type="file" id="pdf" name="pdf" accept=".pdf,application/pdf" required>
-        <button type="submit">Upload and validate</button>
-      </form>
-    </section>
-    {cards or '<p class="notice">No invoices pending review.</p>'}
-    <section class="validated" aria-labelledby="validated-title">
-      <h2 id="validated-title">Validated invoices</h2>
-      {validated_cards or '<p class="notice">No validated invoices yet.</p>'}
-    </section>
-    <section class="history" aria-labelledby="history-title">
-      <h2 id="history-title">Decision history</h2>
-      {decisions or '<p class="notice">No decisions recorded yet.</p>'}
-    </section>
-  </main>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-icon" aria-hidden="true">▤</span> Invoice Review</div>
+      <nav aria-label="Dashboard sections">
+        <a href="#upload">Upload invoice</a>
+        <a href="#pending">Pending review</a>
+        <a href="#validated">Validated invoices</a>
+        <a href="#history">Decision history</a>
+      </nav>
+      <p class="reviewer">Reviewer <strong>{escape(reviewer)}</strong></p>
+    </aside>
+    <main>
+      <header class="hero">
+        <h1>Invoice dashboard</h1>
+        <p>Upload synthetic invoices, check validation results, and record review decisions.</p>
+      </header>
+      <nav class="stats" aria-label="Invoice counts">
+        <a class="pending-stat" href="#pending"><strong>{len(invoices)}</strong>Pending review</a>
+        <a class="validated-stat" href="#validated"><strong>{len(validated)}</strong>Validated</a>
+        <a href="#history"><strong>{len(reviews)}</strong>Decisions</a>
+      </nav>
+      {feedback}
+      <div class="dashboard">
+        <section class="upload" id="upload" aria-labelledby="upload-title">
+          <h2 id="upload-title">Upload invoice</h2>
+          <form method="post" action="/upload" enctype="multipart/form-data">
+            <input type="hidden" name="token" value="{token}">
+            <label for="pdf">PDF invoice (up to 8 MiB)</label>
+            <input type="file" id="pdf" name="pdf" accept=".pdf,application/pdf" required>
+            <button type="submit">Upload and validate</button>
+          </form>
+        </section>
+        <div class="records">
+          <section class="group" id="pending" aria-labelledby="pending-title">
+            <h2 id="pending-title">Pending review</h2>
+            {cards or '<p class="notice">No invoices pending review.</p>'}
+          </section>
+          <section class="group validated" id="validated" aria-labelledby="validated-title">
+            <h2 id="validated-title">Validated invoices</h2>
+            {validated_cards or '<p class="notice">No validated invoices yet.</p>'}
+          </section>
+          <section class="group history" id="history" aria-labelledby="history-title">
+            <h2 id="history-title">Decision history</h2>
+            {decisions or '<p class="notice">No decisions recorded yet.</p>'}
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
 </body>
 </html>""".encode("utf-8")
             self.send_response(status)

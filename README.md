@@ -69,7 +69,9 @@ Start the local web interface against the same database used for submissions:
 .venv/bin/python -m invoice_review --db demo.sqlite3 web --reviewer demo
 ```
 
-Open [the review queue](http://127.0.0.1:8765). Under **Upload invoice**,
+Open [the invoice dashboard](http://127.0.0.1:8765). Its summary counts
+link to pending reviews, validated invoices, and decision history.
+Under **Upload invoice**,
 choose a synthetic PDF of up to 8 MiB and select **Upload and validate**.
 The same local extraction and validation used by `submit` adds invoices
 with issues to the queue. Invoices that pass are recorded as validated.
@@ -93,6 +95,9 @@ synthetic PDFs, duplicate handling, and rejection of non-PDF or oversized files.
 
 A local HTTP check verified that existing and newly uploaded validated
 invoices appear with their extracted amounts in the validated section.
+
+The dashboard was checked locally with synthetic PDFs from upload through
+validation, approval or rejection, and saved decision history.
 
 ## Scope and verification
 
