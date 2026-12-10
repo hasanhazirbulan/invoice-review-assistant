@@ -69,8 +69,8 @@ Start the local web interface against the same database used for submissions:
 .venv/bin/python -m invoice_review --db demo.sqlite3 web --reviewer demo
 ```
 
-Open [the invoice dashboard](http://127.0.0.1:8765). Its summary counts
-link to pending reviews, validated invoices, and decision history.
+Open [the invoice dashboard](http://127.0.0.1:8765). The section links show counts for
+pending reviews, validated invoices, and past decisions.
 Under **Upload invoice**,
 choose a synthetic PDF of up to 8 MiB and select **Upload and validate**.
 The same local extraction and validation used by `submit` adds invoices
