@@ -73,7 +73,9 @@ Open [the review queue](http://127.0.0.1:8765). Under **Upload invoice**,
 choose a synthetic PDF of up to 8 MiB and select **Upload and validate**.
 The same local extraction and validation used by `submit` adds invoices
 with issues to the queue. Invoices that pass are recorded as validated.
-Uploading the same PDF again reuses its existing record.
+Uploading the same PDF again reuses its existing record. **Validated invoices**
+shows the invoice number, currency, subtotal, tax, and total for each invoice
+that passed automatic validation.
 
 Each pending invoice shows
 its extracted fields and validation issues. Enter a reason and select
@@ -88,6 +90,9 @@ web history.
 
 A local HTTP check verified uploads of valid, mismatched, and unreadable
 synthetic PDFs, duplicate handling, and rejection of non-PDF or oversized files.
+
+A local HTTP check verified that existing and newly uploaded validated
+invoices appear with their extracted amounts in the validated section.
 
 ## Scope and verification
 

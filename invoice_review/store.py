@@ -63,6 +63,11 @@ def pending(connection) -> list[dict]:
     return [invoice_record(row) for row in rows]
 
 
+def validated(connection) -> list[dict]:
+    rows = connection.execute("SELECT * FROM invoices WHERE status = 'validated' ORDER BY id DESC")
+    return [invoice_record(row) for row in rows]
+
+
 def decide(connection, invoice_id: int, decision: str, reviewer: str, reason: str) -> dict:
     reviewer, reason = reviewer.strip(), reason.strip()
     if decision not in {"approved", "rejected"} or not reviewer or not reason:

@@ -27,8 +27,8 @@ dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
 dt { color: #42586f; font-size: .875rem }
 dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
 
-.history { margin-top: 2.5rem }
-.history h3 { margin: 0; overflow-wrap: anywhere }
+.validated, .history { margin-top: 2.5rem }
+.validated h3, .history h3 { margin: 0; overflow-wrap: anywhere }
 .history p { white-space: pre-wrap }
 .badge { display: inline-block; padding: .15rem .5rem; border-radius: .35rem;
          background: #dcefe6; color: #135544; font-weight: 650 }
@@ -82,24 +82,27 @@ def parse_upload(content_type: str, body: bytes) -> tuple[bytes, str, bytes]:
     return fields["token"].get_payload(decode=True), filename, data
 
 
-def invoice_card(invoice, token):
-    queue_id = invoice["id"]
-    fields = invoice["payload"]
+def invoice_facts(fields):
     details = (
         ("Invoice number", "invoice_id"), ("Issue date", "issue_date"),
         ("Currency", "currency"), ("Subtotal", "subtotal"),
         ("Tax", "tax"), ("Total", "total"),
     )
-    facts = "".join(
+    return "".join(
         f"<div><dt>{label}</dt><dd>{escape(fields.get(key) or 'Unknown')}</dd></div>"
         for label, key in details
     )
+
+
+def invoice_card(invoice, token):
+    queue_id = invoice["id"]
+    fields = invoice["payload"]
     issues = "".join(f"<li>{escape(issue)}</li>" for issue in fields["issues"])
     return f"""
     <article aria-labelledby="invoice-{queue_id}">
       <h2 id="invoice-{queue_id}">{escape(invoice['filename'])}</h2>
       <p>Queue ID {queue_id}</p>
-      <dl>{facts}</dl>
+      <dl>{invoice_facts(fields)}</dl>
       <div class="issues"><strong>Validation issues</strong><ul>{issues}</ul></div>
       <form method="post" action="/decide">
         <input type="hidden" name="token" value="{token}">
@@ -112,6 +115,15 @@ def invoice_card(invoice, token):
           <button name="decision" value="rejected">Reject</button>
         </div>
       </form>
+    </article>"""
+
+
+def validated_card(invoice):
+    invoice_id = invoice["id"]
+    return f"""
+    <article aria-labelledby="validated-{invoice_id}">
+      <h3 id="validated-{invoice_id}">{escape(invoice['filename'])}</h3>
+      <dl>{invoice_facts(invoice['payload'])}</dl>
     </article>"""
 
 
@@ -150,8 +162,10 @@ def serve(db, reviewer, port):
             with store.database(db) as connection:
                 connection.execute("BEGIN")
                 invoices = store.pending(connection)
+                validated = store.validated(connection)
                 reviews = store.completed_reviews(connection)
             cards = "".join(invoice_card(invoice, token) for invoice in invoices)
+            validated_cards = "".join(validated_card(invoice) for invoice in validated)
             decisions = "".join(decision_card(review) for review in reviews)
             feedback = f'<p class="notice" role="status">{escape(notice)}</p>' if notice else ""
             content = f"""<!doctype html>
@@ -178,6 +192,10 @@ def serve(db, reviewer, port):
       </form>
     </section>
     {cards or '<p class="notice">No invoices pending review.</p>'}
+    <section class="validated" aria-labelledby="validated-title">
+      <h2 id="validated-title">Validated invoices</h2>
+      {validated_cards or '<p class="notice">No validated invoices yet.</p>'}
+    </section>
     <section class="history" aria-labelledby="history-title">
       <h2 id="history-title">Decision history</h2>
       {decisions or '<p class="notice">No decisions recorded yet.</p>'}
