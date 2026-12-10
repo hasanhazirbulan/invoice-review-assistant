@@ -1,0 +1,4 @@
+**
+!Dockerfile
+!invoice_review/
+!invoice_review/**/*.py

@@ -1,10 +1,40 @@
 # Invoice Review Assistant
 
-A local Python prototype that extracts fields from synthetic invoice PDFs and
+A private, single-user Python application that extracts fields from synthetic invoice PDFs and
 routes inconsistent or unreadable invoices to a human review queue. It uses
 synthetic data only and runs without an API key.
 
-## Setup
+## Docker deployment
+
+With Docker and Compose installed, run from this checkout:
+
+```sh
+docker compose up --build --wait
+```
+
+Open [Invoice Review](http://127.0.0.1:8765/). The container runs as a non-root
+user and stores SQLite records in the `reviews` Compose volume. The volume
+persists across restarts and `docker compose down`. For a deployment on another
+machine, keep the port on loopback and use an SSH tunnel:
+
+```sh
+ssh -N -L 8765:127.0.0.1:8765 user@server
+```
+
+Use one application instance per SQLite database. The deployment is intended
+for private access through localhost or SSH. It has no application login.
+
+To make a consistent backup while the application is running:
+
+```sh
+docker compose exec -T invoice-review python -c "import sqlite3; source=sqlite3.connect('/data/reviews.sqlite3'); backup=sqlite3.connect('/tmp/reviews-backup.sqlite3'); source.backup(backup); backup.close(); source.close()"
+docker compose cp invoice-review:/tmp/reviews-backup.sqlite3 ./reviews-backup.sqlite3
+```
+
+The installation is healthy when `GET /health` returns HTTP 204. The endpoint
+checks that SQLite is readable and Poppler is available.
+
+## Native setup
 
 Use Python 3.12, an installed Poppler `pdftotext` executable, and a virtual environment.
 
@@ -101,9 +131,11 @@ validation, approval or rejection, and saved decision history.
 
 ## Scope and verification
 
-The MVP supports three known, text-based layouts. An unreadable PDF enters the
-review queue. Scanned-image OCR, reviewer authentication, and PostgreSQL
-deployment are outside the local demo scope.
+The parser supports the built-in layouts and selected text-based layouts with
+aligned columns, explicit currency information, and recognizable date and
+amount fields. Incomplete, ambiguous, scanned, and unreadable invoices enter
+manual review. The app validates captured invoice fields and subtotal-plus-tax
+arithmetic. It does not perform OCR or accounting reconciliation.
 
 ```sh
 .venv/bin/python -m unittest discover -s tests -v
@@ -111,7 +143,9 @@ deployment are outside the local demo scope.
 ```
 
 The [evaluation report](evaluation.md) records field-level results, missed
-reviews, and unnecessary reviews across 12 synthetic cases.
+reviews, and unnecessary reviews across 12 synthetic cases. The
+[public PDF results](public-pdf-evaluation.md) cover additional layouts and an
+image-only scan.
 
 ## Optional Gemini comparison
 

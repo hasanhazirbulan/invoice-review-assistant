@@ -1,9 +1,11 @@
 """Browser interface for the local SQLite review queue."""
+import sqlite3
 from email import policy
 from email.parser import BytesParser
 from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from secrets import token_urlsafe
+from shutil import which
 from urllib.parse import parse_qs, urlsplit
 
 from . import store
@@ -199,7 +201,7 @@ def decision_card(review):
     </article>"""
 
 
-def serve(db, reviewer, port):
+def serve(db, reviewer, port, bind="127.0.0.1"):
     if not 0 <= port <= 65535:
         raise ValueError("Port must be between 0 and 65535.")
     reviewer = reviewer.strip()
@@ -208,6 +210,8 @@ def serve(db, reviewer, port):
     token = token_urlsafe(32)
 
     class ReviewHandler(BaseHTTPRequestHandler):
+        timeout = 20
+
         def valid_host(self):
             return self.headers.get("Host") == f"127.0.0.1:{self.server.server_port}"
 
@@ -284,6 +288,19 @@ def serve(db, reviewer, port):
                 self.send_error(400)
                 return
             url = urlsplit(self.path)
+            if url.path == "/health":
+                try:
+                    with store.database(db) as connection:
+                        connection.execute("SELECT id FROM invoices LIMIT 1").fetchone()
+                except (OSError, sqlite3.Error):
+                    self.send_error(503)
+                    return
+                if which("pdftotext") is None:
+                    self.send_error(503)
+                    return
+                self.send_response(204)
+                self.end_headers()
+                return
             if url.path != "/":
                 self.send_error(404)
                 return
@@ -373,7 +390,7 @@ def serve(db, reviewer, port):
 
             self.redirect_to_queue(decision)
 
-    with ThreadingHTTPServer(("127.0.0.1", port), ReviewHandler) as server:
+    with ThreadingHTTPServer((bind, port), ReviewHandler) as server:
         print(f"Review queue: http://127.0.0.1:{server.server_port}", flush=True)
         try:
             server.serve_forever()

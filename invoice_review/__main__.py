@@ -72,6 +72,8 @@ def main() -> None:
     review.add_argument("--reviewer", required=True)
     browser = commands.add_parser("web", help="Open a local browser review queue")
     browser.add_argument("--reviewer", required=True)
+    browser.add_argument("--bind", choices=("127.0.0.1", "0.0.0.0"), default="127.0.0.1",
+                         help="Listen address. Use 0.0.0.0 inside the local Docker deployment.")
     browser.add_argument("--port", type=int, metavar="PORT", default=8765)
     decide = commands.add_parser("decide", help="Record a decision on a pending invoice")
     decide.add_argument("invoice_id", type=int)
@@ -84,7 +86,7 @@ def main() -> None:
 
     try:
         if args.command == "web":
-            web.serve(args.db, args.reviewer, args.port)
+            web.serve(args.db, args.reviewer, args.port, args.bind)
             return
         with store.database(args.db) as connection:
             if args.command == "submit":
