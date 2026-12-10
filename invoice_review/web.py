@@ -21,6 +21,13 @@ dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
      gap: .75rem; margin: 1rem 0 }
 dt { color: #42586f; font-size: .875rem }
 dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+
+.history { margin-top: 2.5rem }
+.history h3 { margin: 0; overflow-wrap: anywhere }
+.history p { white-space: pre-wrap }
+.badge { display: inline-block; padding: .15rem .5rem; border-radius: .35rem;
+         background: #dcefe6; color: #135544; font-weight: 650 }
+.badge.rejected { background: #f8e3e3; color: #8c2022 }
 .issues { background: #fff3d9; border-radius: .35rem; padding: .6rem .75rem }
 ul { margin: .25rem 0; padding-left: 1.25rem; overflow-wrap: anywhere }
 label { display: block; font-weight: 650; margin-top: 1rem }
@@ -68,6 +75,25 @@ def invoice_card(invoice, token):
     </article>"""
 
 
+def decision_card(review):
+    invoice_id = review["invoice_id"]
+    invoice_number = review["payload"].get("invoice_id") or "Unknown"
+    decision = review["decision"]
+    return f"""
+    <article aria-labelledby="decision-{invoice_id}">
+      <span class="badge {escape(decision)}">{escape(decision.title())}</span>
+      <h3 id="decision-{invoice_id}">{escape(review['filename'])}</h3>
+      <dl>
+        <div><dt>Queue ID</dt><dd>{invoice_id}</dd></div>
+        <div><dt>Invoice number</dt><dd>{escape(invoice_number)}</dd></div>
+        <div><dt>Reviewer</dt><dd>{escape(review['reviewer'])}</dd></div>
+        <div><dt>Decision time (UTC)</dt><dd>{escape(review['decided_at'])}</dd></div>
+      </dl>
+      <strong>Reason</strong>
+      <p>{escape(review['reason'])}</p>
+    </article>"""
+
+
 def serve(db, reviewer, port):
     if not 0 <= port <= 65535:
         raise ValueError("Port must be between 0 and 65535.")
@@ -82,8 +108,11 @@ def serve(db, reviewer, port):
 
         def queue_page(self, notice="", status=200):
             with store.database(db) as connection:
+                connection.execute("BEGIN")
                 invoices = store.pending(connection)
+                reviews = store.completed_reviews(connection)
             cards = "".join(invoice_card(invoice, token) for invoice in invoices)
+            decisions = "".join(decision_card(review) for review in reviews)
             feedback = f'<p class="notice" role="status">{escape(notice)}</p>' if notice else ""
             content = f"""<!doctype html>
 <html lang="en">
@@ -100,6 +129,10 @@ def serve(db, reviewer, port):
     </header>
     {feedback}
     {cards or '<p class="notice">No invoices pending review.</p>'}
+    <section class="history" aria-labelledby="history-title">
+      <h2 id="history-title">Decision history</h2>
+      {decisions or '<p class="notice">No decisions recorded yet.</p>'}
+    </section>
   </main>
 </body>
 </html>""".encode("utf-8")

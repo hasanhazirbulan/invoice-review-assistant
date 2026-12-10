@@ -72,11 +72,13 @@ Start the local web interface against the same database used for submissions:
 Open [the review queue](http://127.0.0.1:8765). Each pending invoice shows
 its extracted fields and validation issues. Enter a reason and select
 **Approve** or **Reject**. The page confirms the decision and refreshes the queue.
-The decision appears in the same history as terminal decisions. The server
-listens on this computer only. Use Ctrl+C to stop it.
+The **Decision history** section shows approved and rejected invoices with
+their reasons, reviewers, and decision times, including decisions recorded
+in the terminal. The server listens on this computer only. Use Ctrl+C to stop it.
 
 A local HTTP check with synthetic PDFs verified pending-only display, approval,
-rejection, required reasons, and persisted decision history.
+rejection, required reasons, and the display of both saved reasons in the
+web history.
 
 ## Scope and verification
 

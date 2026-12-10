@@ -86,3 +86,12 @@ def history(connection, invoice_id: int) -> list[dict]:
         "SELECT * FROM decisions WHERE invoice_id = ?", (invoice_id,)
     )
     return [dict(row) for row in rows]
+
+
+def completed_reviews(connection) -> list[dict]:
+    rows = connection.execute(
+        """SELECT decisions.*, invoices.filename, invoices.payload
+           FROM decisions JOIN invoices ON invoices.id = decisions.invoice_id
+           ORDER BY decided_at DESC, invoice_id DESC"""
+    )
+    return [invoice_record(row) for row in rows]
