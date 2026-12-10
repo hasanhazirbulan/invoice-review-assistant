@@ -9,7 +9,7 @@ from urllib.request import Request, urlopen
 from .extraction import FIELD_LABELS, MAX_PDF_BYTES, Invoice, validate_fields
 
 API_ROOT = "https://generativelanguage.googleapis.com/v1beta/models"
-DEFAULT_MODEL = "gemini-2.5-flash-lite"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 
 class GeminiError(RuntimeError):

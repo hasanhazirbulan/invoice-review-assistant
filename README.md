@@ -57,3 +57,26 @@ deployment are outside the local demo scope.
 
 The [evaluation report](evaluation.md) records field-level results, missed
 reviews, and unnecessary reviews across 12 synthetic cases.
+
+## Optional Gemini comparison
+
+The review workflow runs locally by default. The separate comparison command
+generates three synthetic PDFs and sends only those generated files to Gemini.
+It compares Gemini's structured output with Poppler and applies the same local
+invoice validation to both. This command requires network access and makes
+three API requests when all cases complete.
+
+Set `GEMINI_API_KEY` in the local environment. If you keep it in a private
+shell environment file outside the repository, load it before running:
+
+```sh
+source "$HOME/.config/invoice-review/gemini.env"
+.venv/bin/python -m invoice_review.compare_gemini
+```
+
+On macOS, if your Python installation cannot find its CA bundle, run the command
+with `SSL_CERT_FILE=/etc/ssl/cert.pem` to use the system CA certificates.
+
+In the [recorded live run](gemini-evaluation.md), Gemini and Poppler each
+extracted 18 of 18 fields correctly. Both identified the deliberate total
+mismatch. The sample covers the three known text-based layouts.
