@@ -68,6 +68,10 @@ def parse_text(text: str) -> Invoice:
         if separator and field:
             values[field].append(value.strip())
 
+    return validate_fields(values)
+
+
+def validate_fields(values: dict[str, list[str]]) -> Invoice:
     issues = []
     fields = {}
     for field, entries in values.items():
