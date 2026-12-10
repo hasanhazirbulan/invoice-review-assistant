@@ -44,6 +44,23 @@ Identical PDF submissions reuse the stored record. A manual decision is accepted
 only while an invoice is pending. Currency amounts use Python's `Decimal` type
 and are serialized as strings.
 
+### Interactive review
+
+After submitting invoices, open the pending queue:
+
+```sh
+.venv/bin/python -m invoice_review --db demo.sqlite3 review --reviewer demo
+```
+
+The queue shows each item's ID, extracted amounts, and validation issues.
+Select a queue ID, enter `a` to approve or `r` to reject, then enter a reason.
+The command refreshes the queue after each decision. Press Enter at the queue
+ID prompt to exit. Use `history ID` to see the saved decision, reviewer, reason,
+and timestamp. The `queue` and `decide` commands also support scripted use.
+
+A synthetic smoke check verified approval, rejection, blank-reason validation,
+queue refresh, and persisted decision history.
+
 ## Scope and verification
 
 The MVP supports three known, text-based layouts. An unreadable PDF enters the
