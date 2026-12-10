@@ -1,10 +1,15 @@
 """Browser interface for the local SQLite review queue."""
+from email import policy
+from email.parser import BytesParser
 from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from secrets import token_urlsafe
 from urllib.parse import parse_qs, urlsplit
 
 from . import store
+from .extraction import MAX_PDF_BYTES, ExtractionUnavailable, extract_pdf
+
+MAX_UPLOAD_BYTES = MAX_PDF_BYTES + 16 * 1024
 
 STYLE = """
 * { box-sizing: border-box }
@@ -37,9 +42,44 @@ textarea { display: block; width: 100%; padding: .65rem; font: inherit;
 button { font: inherit; font-weight: 650; padding: .5rem 1rem;
          border: 1px solid #9b292b; border-radius: .35rem;
          color: #8c2022; background: white; cursor: pointer }
+.upload input[type="file"] { display: block; max-width: 100%; font: inherit }
+.upload label { margin-top: 0 }
+.upload button { margin-top: .85rem; background: #174872; border-color: #174872; color: white }
 button[value="approved"] { background: #135544; border-color: #135544; color: white }
 :focus-visible { outline: 3px solid #145eab; outline-offset: 3px }
 """
+
+
+def parse_upload(content_type: str, body: bytes) -> tuple[bytes, str, bytes]:
+    message = BytesParser(policy=policy.default).parsebytes(
+        b"Content-Type: " + content_type.encode("ascii") + b"\r\n\r\n" + body
+    )
+    if not message.is_multipart() or message.defects:
+        raise ValueError("Invalid PDF upload form.")
+
+    fields = {}
+    for part in message.iter_parts():
+        name = part.get_param("name", header="content-disposition")
+        if (
+            name not in {"token", "pdf"}
+            or name in fields
+            or part.get_content_disposition() != "form-data"
+            or part.is_multipart()
+            or part.defects
+        ):
+            raise ValueError("Invalid PDF upload form.")
+        fields[name] = part
+
+    if "pdf" not in fields or "token" not in fields:
+        raise ValueError("Select a PDF invoice to upload.")
+    pdf = fields["pdf"]
+    filename = (pdf.get_filename() or "").replace("\\", "/").rsplit("/", 1)[-1]
+    data = pdf.get_payload(decode=True)
+    if len(data) > MAX_PDF_BYTES:
+        raise ValueError("PDF exceeds the 8 MiB demo limit.")
+    if not filename.lower().endswith(".pdf") or b"%PDF-" not in data[:1024]:
+        raise ValueError("Select a PDF invoice to upload.")
+    return fields["token"].get_payload(decode=True), filename, data
 
 
 def invoice_card(invoice, token):
@@ -128,6 +168,15 @@ def serve(db, reviewer, port):
       <p>{len(invoices)} pending · Reviewer {escape(reviewer)}</p>
     </header>
     {feedback}
+    <section class="notice upload" aria-labelledby="upload-title">
+      <h2 id="upload-title">Upload invoice</h2>
+      <form method="post" action="/upload" enctype="multipart/form-data">
+        <input type="hidden" name="token" value="{token}">
+        <label for="pdf">PDF invoice (up to 8 MiB)</label>
+        <input type="file" id="pdf" name="pdf" accept=".pdf,application/pdf" required>
+        <button type="submit">Upload and validate</button>
+      </form>
+    </section>
     {cards or '<p class="notice">No invoices pending review.</p>'}
     <section class="history" aria-labelledby="history-title">
       <h2 id="history-title">Decision history</h2>
@@ -153,12 +202,59 @@ def serve(db, reviewer, port):
                 self.send_error(404)
                 return
             result = parse_qs(url.query).get("result", [""])[0]
-            notice = {"approved": "Invoice approved.", "rejected": "Invoice rejected."}
+            notice = {
+                "approved": "Invoice approved.",
+                "rejected": "Invoice rejected.",
+                "upload-validated": "Invoice validated. No review needed.",
+                "upload-pending": "Invoice is in the review queue.",
+                "upload-approved": "This invoice was already approved. See decision history.",
+                "upload-rejected": "This invoice was already rejected. See decision history.",
+            }
             self.queue_page(notice.get(result, ""))
+
+        def redirect_to_queue(self, result):
+            self.send_response(303)
+            self.send_header("Location", f"/?result={result}")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def upload(self):
+            if self.headers.get_content_type() != "multipart/form-data":
+                self.queue_page("Select a PDF invoice to upload.", 400)
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if length > MAX_UPLOAD_BYTES:
+                    self.queue_page("PDF exceeds the 8 MiB demo limit.", 413)
+                    return
+                if length <= 0:
+                    raise ValueError("Select a PDF invoice to upload.")
+                body = self.rfile.read(length)
+                if len(body) != length:
+                    raise ValueError("Incomplete upload. Select the PDF and try again.")
+                submitted_token, filename, data = parse_upload(self.headers["Content-Type"], body)
+            except ValueError as error:
+                self.queue_page(str(error), 400)
+                return
+
+            if submitted_token != token.encode("ascii"):
+                self.send_error(403)
+                return
+            try:
+                invoice = extract_pdf(data)
+            except ExtractionUnavailable as error:
+                self.queue_page(str(error), 503)
+                return
+            with store.database(db) as connection:
+                record = store.submit(connection, filename, data, invoice)
+            self.redirect_to_queue(f"upload-{record['status']}")
 
         def do_POST(self):
             if not self.valid_host():
                 self.send_error(400)
+                return
+            if self.path == "/upload":
+                self.upload()
                 return
             if self.path != "/decide":
                 self.send_error(404)
@@ -189,10 +285,7 @@ def serve(db, reviewer, port):
                 self.queue_page(str(error), 400)
                 return
 
-            self.send_response(303)
-            self.send_header("Location", f"/?result={decision}")
-            self.send_header("Content-Length", "0")
-            self.end_headers()
+            self.redirect_to_queue(decision)
 
     with ThreadingHTTPServer(("127.0.0.1", port), ReviewHandler) as server:
         print(f"Review queue: http://127.0.0.1:{server.server_port}", flush=True)
