@@ -34,6 +34,11 @@ docker compose cp invoice-review:/tmp/reviews-backup.sqlite3 ./reviews-backup.sq
 The installation is healthy when `GET /health` returns HTTP 204. The endpoint
 checks that SQLite is readable and Poppler is available.
 
+The container was verified on Linux ARM64 with Docker Engine 29.5.2. Two
+synthetic PDFs were uploaded through the web form, and the validated invoice
+and the rejected invoice's saved reason were both visible after
+`docker compose restart` using the named volume.
+
 ## Native setup
 
 Use Python 3.12, an installed Poppler `pdftotext` executable, and a virtual environment.
