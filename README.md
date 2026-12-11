@@ -10,7 +10,7 @@ and decision history.
 
 ## Quick demo
 
-![Two synthetic invoices showing a successful validation and a manual rejection with its reason](docs/invoice-demo.svg)
+![12-second demo of the app validating standard.pdf and saving the rejection reason for tr-commercial.pdf](docs/invoice-demo.gif)
 
 1. Upload `standard.pdf` (`INV-001`). The subtotal of **1,000.00 TRY** plus
    **200.00 TRY** tax matches the **1,200.00 TRY** total. The invoice appears
@@ -19,8 +19,7 @@ and decision history.
    sends the invoice to **Pending review**. The reviewer selects **Reject**,
    and **Decision history** records the reason.
 
-   > Amount mismatch: The subtotal of 800.00 TRY plus tax of 160.00 TRY equals
-   > 960.00 TRY. The invoice shows a total of 950.00 TRY.
+   > Amount mismatch: subtotal plus tax is 960.00 TRY, but the invoice shows 950.00 TRY.
 
 ## How I built it
 
