@@ -8,6 +8,17 @@ The core workflow runs locally without an API key. It uses Poppler for PDF
 text extraction, Python's `Decimal` for amount checks, and SQLite for records
 and decision history.
 
+## Project retrospective
+
+**Problem.** Invoice entry errors and duplicate uploads are hard to audit.
+
+**Engineering decision & trade-off.** Use local Poppler extraction, exact Decimal arithmetic and a persistent human review queue instead of automatic approval.
+
+**What changed / evidence.** Documented evaluation: 12/12 synthetic cases; two fictional text PDFs matched all six fields; the scan went to review. No production savings measured.
+
+**What I would do differently today.** Evaluate more layouts and scans independently, then measure false approvals and reviewer time before real integration.
+
+
 ## Quick demo
 
 ![12-second demo of the app validating standard.pdf and saving the rejection reason for tr-commercial.pdf](docs/invoice-demo.gif)
